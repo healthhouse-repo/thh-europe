@@ -134,6 +134,10 @@ tr.late td:first-child{box-shadow:inset 3px 0 0 var(--red)}
 .login .tgl-logo{margin-bottom:22px}
 .login h1{margin-bottom:6px;font-size:20px}
 .login p{color:var(--muted);margin:0 0 20px}
+.login .or{display:flex;align-items:center;gap:10px;margin:20px 0 14px;color:var(--muted);font:700 10.5px/1 'Pilat',Arial,sans-serif;letter-spacing:.12em;text-transform:uppercase}
+.login .or:before,.login .or:after{content:"";flex:1;height:1px;background:var(--line)}
+.login .magic{margin:0 0 12px}
+.login #btnMagic{width:100%;justify-content:center}
 /* toast */
 #toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:#fff;color:var(--black);padding:11px 18px;border-radius:4px;font:700 13px/1.3 'Pilat',Arial,sans-serif;z-index:99;opacity:0;transition:opacity .2s;pointer-events:none;max-width:90vw}
 #toast.on{opacity:1}
@@ -228,6 +232,9 @@ h3.ch{font:900 13px/1.2 'Pilat Extended','Pilat',Arial,sans-serif;text-transform
     <label class="chk"><input type="checkbox" name="remember" /> Ingelogd blijven (30 dagen)</label>
     <div id="loginMsg"></div>
     <div class="row" style="margin-top:12px"><button class="btn blue" type="submit">Inloggen</button><span class="sp"></span><a href="#" id="lnkForgot" class="small">Wachtwoord vergeten?</a></div>
+    <div class="or">of</div>
+    <p class="magic">Liever zonder wachtwoord? Vraag een eenmalige inloglink aan. Die is 15 minuten geldig en werkt één keer.</p>
+    <button class="btn sec" type="button" id="btnMagic">Eenmalige inloglink per e-mail</button>
   </form>
 </section>
 <section id="vSetpass" class="hidden">
@@ -341,6 +348,54 @@ $("#lnkForgot").addEventListener("click", function(e){
   if(!em) return;
   api("password/forgot", { email:em }).then(function(){ msg($("#loginMsg"), "info", "Als dit adres bestaat, is er een herstellink gemaild. Die is 2 uur geldig."); });
 });
+$("#btnMagic").addEventListener("click", function(){
+  var f = $("#fLogin"), btn = $("#btnMagic"), box = $("#loginMsg"), em = f.email.value.trim();
+  if(!em){ msg(box, "bad", "Vul het e-mailadres van het beheeraccount in."); f.email.focus(); return; }
+  msg(box); busy(btn, true);
+  api("magic-login/request", { email:em }).then(function(res){
+    busy(btn, false);
+    if(res.status === 429){ msg(box, "bad", "Te veel pogingen. Probeer het over 15 minuten opnieuw."); return; }
+    if(res.status === 404 || res.status === 503){ msg(box, "bad", "Inloggen via een link is nog niet beschikbaar."); return; }
+    if(!res.ok && res.status !== 0){ msg(box, "bad", errMsg(res) || "De inloglink kon niet worden aangevraagd."); return; }
+    if(res.status === 0){ msg(box, "bad", "Geen verbinding met de server"); return; }
+    msg(box, "info", "Als dit adres bij een beheeraccount hoort, is er een eenmalige inloglink gemaild. Die is 15 minuten geldig en werkt één keer.");
+  });
+});
+function magicTokenFromUrl(){
+  var q = "";
+  try{ q = new URLSearchParams(location.search).get("magic_token") || ""; }catch(e){}
+  if(!q){
+    var h = (location.hash || "").replace(/^#/, "");
+    var m = h.match(/(?:^|[?&])magic_token=([^&]*)/);
+    if(m) try{ q = decodeURIComponent(m[1].replace(/\+/g, " ")); }catch(e2){ q = m[1]; }
+  }
+  return String(q || "").trim();
+}
+function stripMagicToken(){
+  var search = location.search, hash = location.hash || "";
+  try{
+    var sp = new URLSearchParams(location.search);
+    sp.delete("magic_token");
+    var s = sp.toString();
+    search = s ? "?" + s : "";
+  }catch(e){ search = ""; }
+  if(/(?:^|[?#&])magic_token=/.test(hash) || hash.indexOf("magic_token=") >= 0) hash = "";
+  history.replaceState(null, "", location.pathname + search + hash);
+}
+function consumeMagicToken(tok){
+  show("login");
+  msg($("#loginMsg"), "info", "Bezig met inloggen via de eenmalige link…");
+  api("magic-login/verify", { token:tok, remember:$("#fLogin").remember && $("#fLogin").remember.checked ? 1 : 0 }).then(function(res){
+    if(!res.ok || !res.data.token){
+      var expired = res.data && (res.data.error === "invalid_link" || res.data.error === "expired" || res.data.error === "used");
+      msg($("#loginMsg"), "bad", res.status === 429 ? "Te veel pogingen. Probeer het over 15 minuten opnieuw." : (res.status === 404 || res.status === 503 ? "Inloggen via een link is nog niet beschikbaar." : (expired || res.status === 401 || res.status === 403 ? "Deze inloglink is ongeldig, verlopen of al gebruikt. Vraag een nieuwe aan." : (errMsg(res) || "Inloggen via de link is mislukt."))));
+      return;
+    }
+    if(!res.data.account || res.data.account.role !== "admin"){ msg($("#loginMsg"), "bad", "Dit account heeft geen beheerrechten."); return; }
+    setSess(res.data.token, res.data.account, $("#fLogin").remember && $("#fLogin").remember.checked);
+    start();
+  });
+}
 function hashParams(){ var h = location.hash, i = h.indexOf("?"), o = {}; if(i < 0) return o; h.slice(i + 1).split("&").forEach(function(p){ var kv = p.split("="); o[decodeURIComponent(kv[0])] = decodeURIComponent((kv[1] || "").replace(/\+/g, " ")); }); return o; }
 $("#fSetpass").addEventListener("submit", function(e){
   e.preventDefault();
@@ -1245,7 +1300,9 @@ function start(){
   if(!location.hash || location.hash.indexOf("#wachtwoord") === 0) history.replaceState(null, "", location.pathname + "#dashboard");
   refreshCounts(); route();
 }
-if(location.hash.indexOf("#wachtwoord") === 0) route();
+var MAGIC_TOKEN = magicTokenFromUrl();
+if(MAGIC_TOKEN){ stripMagicToken(); consumeMagicToken(MAGIC_TOKEN); }
+else if(location.hash.indexOf("#wachtwoord") === 0) route();
 else if(token()) start();
 else show("login");
 /*@@CAMP*/
