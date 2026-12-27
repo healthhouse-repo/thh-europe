@@ -14,3 +14,5 @@ jobs:
           python-version: "3.12"
       - name: Controleer interne links en cataloguspagina's
         run: python3 scripts/check-links.py
+      - name: Controleer dat anonieme bronnen geen productprijzen tonen
+        run: python3 scripts/check-prices.py
