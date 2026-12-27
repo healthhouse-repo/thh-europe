@@ -14,15 +14,29 @@ vanaf EUR 1.000). Er staan geen claims over merken of producten in die niet uit 
 
 Opnieuw draaien na wijzigingen in het assortiment:  python3 scripts/merkpaginas.py
 """
-import collections, html, json, os, re, unicodedata, datetime
+import collections, html, json, os, re, unicodedata, datetime, urllib.parse
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SITE = "https://thheurope.com"
+GA_HEAD = """  <!-- Google tag (gtag.js) -->
+  <script async src="https://www.googletagmanager.com/gtag/js?id=G-8GD0HWPMNY"></script>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){dataLayer.push(arguments);}
+    gtag('js', new Date());
+    gtag('config', 'G-8GD0HWPMNY');
+  </script>
+"""
 LOGO_BASE = "https://cdn.jsdelivr.net/gh/healthhouse-repo/thh-xxl-images@main/brand-logos/"
 LOGO_ALIAS = {"huge supplements": "huge", "nutri+": "nutri", "lenny & larry's": "lenny-larrys",
               "5% nutrition rich piana": "5-nutrition", "doctor's best": "docters-best"}
 
 E = html.escape
+
+
+def page_slug(s):
+    """Catalogus-slugs kunnen percent-encoding bevatten (%c2%b5 = µ). Paden en hrefs gebruiken de gedecodeerde vorm."""
+    return urllib.parse.unquote(str(s or "")).strip()
 
 
 def slugify(n):
@@ -136,23 +150,31 @@ def join_en(xs):
 
 
 API = "https://thehealthhouse.nl/wp-json/thhe/v1/catalog/products"
-# Merken die bewust niet op de site worden uitgelicht.
-UITGESLOTEN = {"jennah's organics", "jennah organics", "jennah"}
+# Alle merken uit de live catalogus krijgen een pagina, anders ontstaan 404's
+# zodra de homepage /merken/<slug>/ linkt (bijv. BioTechUSA).
+UITGESLOTEN = set()
 
 
 def load_products():
     """Live catalogus (zelfde bron als de site); valt terug op PRODUCTS in index.html."""
     try:
         import urllib.request
-        req = urllib.request.Request(API, data=b'{"v":""}', headers={"Content-Type": "application/json", "User-Agent": "thheurope-merkpaginas/1.0"})
+        req = urllib.request.Request(API, data=b'{"v":""}', headers={"Content-Type": "application/json", "User-Agent": "thheurope-merkpaginas/1.0", "Accept": "application/json"})
         d = json.load(urllib.request.urlopen(req, timeout=60))
         if d.get("products"):
+            for p in d["products"]:
+                if p.get("slug"):
+                    p["slug"] = page_slug(p["slug"])
             return d["products"]
     except Exception as e:  # noqa
         print("live catalogus niet bereikbaar, val terug op index.html:", e)
     s = open(os.path.join(ROOT, "index.html"), encoding="utf-8").read()
     m = re.search(r"var PRODUCTS = (\[.*?\]);\n", s, re.S)
-    return json.loads(m.group(1))
+    products = json.loads(m.group(1))
+    for p in products:
+        if p.get("slug"):
+            p["slug"] = page_slug(p["slug"])
+    return products
 
 
 def brand_data(name, prods):
@@ -503,7 +525,7 @@ def page(b, lang, t):
     base = f"/{LDIR[lang]}/"
     cat_link = f"{SITE}/#catalogus?merk={E(b['name'])}"
     cards = "".join(
-        f'<a class="card" href="/producten/{E(p["slug"])}/"><img src="{E(img_url(p))}" alt="{E(pname(p) if pname(p).lower().startswith(nm.lower()) else nm + " " + pname(p))}" loading="lazy">'
+        f'<a class="card" href="/producten/{E(page_slug(p["slug"]))}/"><img src="{E(img_url(p))}" alt="{E(pname(p) if pname(p).lower().startswith(nm.lower()) else nm + " " + pname(p))}" loading="lazy">'
         f'<span>{E(pname(p))}</span><small>{E(p.get("unit") or "")}</small></a>'
         for p in b["prods"][:12])
     faq_ld = {"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [
@@ -513,7 +535,8 @@ def page(b, lang, t):
         {"@type": "ListItem", "position": 2, "name": U["brands"], "item": SITE + base},
         {"@type": "ListItem", "position": 3, "name": nm, "item": url}]}
     return f"""<!doctype html>
-<html lang="{lang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<html lang="{lang}"><head>
+{GA_HEAD}<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>{E(t['title'])}</title>
 <meta name="description" content="{E(t['meta'])}">
 <link rel="canonical" href="{url}">
@@ -548,7 +571,8 @@ def index_page(brands, lang):
     url_of = lambda l: f"{SITE}/{LDIR[l]}/"
     items = "".join(f'<a class="card" href="{base}{b["slug"]}/">{('<img class="lgi" src="' + E(b['logo']) + '" alt="' + E(b['clean']) + ' logo" loading="lazy">') if b.get('logo') else ('<b class="lgt">' + E(b['clean']) + '</b>')}<span>{E(b["clean"])}</span><small>{b["n"]} {U["prod1"] if b["n"] == 1 else U["prods"]}</small></a>' for b in brands)
     intro = U["idx_i"].format(n=len(brands))
-    return f"""<!doctype html><html lang="{lang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+    return f"""<!doctype html><html lang="{lang}"><head>
+{GA_HEAD}<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>{U['idx_t']}</title><meta name="description" content="{E(intro)}"><link rel="canonical" href="{SITE}{base}">
 {hreflangs(url_of)}
 <style>{CSS}</style></head><body>
@@ -562,8 +586,8 @@ def main():
     prods = load_products()
     by = collections.defaultdict(list)
     for p in prods:
-        b = (p.get("brand") or "").strip()
-        if b and clean_brand(b).lower() not in UITGESLOTEN:
+        b = (p.get("brand") or "").strip() or "Overig"
+        if clean_brand(b).lower() not in UITGESLOTEN:
             by[b].append(p)
     # zelfde merk met en zonder (R)/(TM) samenvoegen onder de naam met de meeste producten
     groep = collections.defaultdict(list)
