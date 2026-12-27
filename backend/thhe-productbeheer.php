@@ -250,14 +250,24 @@ function thhp_r_catalog( $req ) {
 	$list = get_transient( $key );
 	if ( ! is_array( $list ) ) {
 		$rows = $wpdb->get_results( 'SELECT * FROM ' . thhp_tbl() . " WHERE status='actief' ORDER BY sort, brand, name" );
-		$from = thhp_from_prices();
 		$list = array();
 		foreach ( $rows as $r ) {
-			$o = thhp_public_shape( $r );
-			if ( $r->wc_id && isset( $from[ (int) $r->wc_id ] ) ) { $o['from'] = $from[ (int) $r->wc_id ]; }
-			$list[] = $o;
+			$list[] = thhp_public_shape( $r );
 		}
 		set_transient( $key, $list, DAY_IN_SECONDS );
+	}
+	/* Publieke catalogus bevat geen prijzen. Vanaf-prijzen alleen voor een geldig klanttoken. */
+	$tok = '';
+	if ( is_object( $req ) && method_exists( $req, 'get_header' ) ) {
+		$tok = (string) $req->get_header( 'x-thhe-token' );
+	}
+	$acc = ( $tok && function_exists( 'thhe_token_account' ) ) ? thhe_token_account( $tok ) : null;
+	if ( $acc ) {
+		$from = thhp_from_prices();
+		foreach ( $list as $i => $o ) {
+			$pid = isset( $o['id'] ) ? (int) $o['id'] : 0;
+			if ( $pid && isset( $from[ $pid ] ) ) { $list[ $i ]['from'] = $from[ $pid ]; }
+		}
 	}
 	return thhe_ok( array( 'v' => $v, 'products' => $list ) );
 }

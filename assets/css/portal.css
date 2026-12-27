@@ -1,0 +1,67 @@
+/* THH Europe partnerportaal — The Health House huisstijl */
+:root{
+  --thh-navy:#0B1F4B;
+  --thh-navy-2:#143066;
+  --thh-white:#FFFFFF;
+  --thh-soft:#F4F6FA;
+  --thh-line:#D9E0EC;
+  --thh-text:#1A1A1A;
+  --thh-muted:#5C6780;
+  --thh-ok:#0F7A4A;
+  --thh-warn:#9A5B00;
+  --thh-bad:#B3261E;
+}
+#page-account.active{overflow-x:hidden;}
+#page-account .portal-shell{background:var(--thh-soft);min-height:70vh;padding:0 0 48px;overflow-x:hidden;}
+#page-account .portal-top{background:var(--thh-navy);color:#fff;padding:18px 0;}
+#page-account .portal-top .container{display:flex;justify-content:space-between;gap:16px;align-items:center;flex-wrap:wrap;}
+#page-account .portal-wordmark{font-family:'Pilat Extended','Pilat',Arial,sans-serif;font-weight:900;letter-spacing:.04em;font-size:20px;color:#fff;}
+#page-account .portal-wordmark span{display:block;font-size:11px;font-weight:600;letter-spacing:.16em;opacity:.8;margin-top:2px;}
+#page-account .portal-user{font-size:13px;opacity:.9;text-align:right;}
+#page-account .portal-layout{display:grid;grid-template-columns:240px minmax(0,1fr);gap:20px;margin-top:20px;}
+#page-account .portal-nav{background:#fff;border:1px solid var(--thh-line);border-radius:10px;padding:10px;height:max-content;position:sticky;top:84px;max-width:100%;}
+#page-account .container{max-width:100%;}
+#page-account .portal-nav button{display:block;width:100%;text-align:left;padding:10px 12px;border-radius:6px;color:var(--thh-navy);font-weight:700;font-size:13px;}
+#page-account .portal-nav button.active,#page-account .portal-nav button:hover{background:var(--thh-navy);color:#fff;}
+#page-account .portal-main{min-width:0;}
+#page-account .portal-card{background:#fff;border:1px solid var(--thh-line);border-radius:10px;padding:18px;margin-bottom:16px;}
+#page-account .portal-card h3{color:var(--thh-navy);font-size:18px;margin:0 0 12px;}
+#page-account .kpi-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:16px;}
+#page-account .kpi{background:#fff;border:1px solid var(--thh-line);border-radius:10px;padding:14px;}
+#page-account .kpi .lbl{font-size:12px;color:var(--thh-muted);text-transform:uppercase;letter-spacing:.04em;}
+#page-account .kpi .val{font-size:22px;font-weight:800;color:var(--thh-navy);margin-top:6px;}
+#page-account .kpi.warn .val{color:var(--thh-bad);}
+#page-account table.portal-table{width:100%;border-collapse:collapse;font-size:14px;}
+#page-account table.portal-table th,#page-account table.portal-table td{padding:10px 8px;border-bottom:1px solid var(--thh-line);text-align:left;vertical-align:top;}
+#page-account table.portal-table th{color:var(--thh-navy);font-size:12px;text-transform:uppercase;letter-spacing:.04em;}
+#page-account .pill{display:inline-block;padding:3px 8px;border-radius:999px;font-size:12px;font-weight:700;background:var(--thh-soft);color:var(--thh-navy);}
+#page-account .pill.ok{background:#E5F6ED;color:var(--thh-ok);}
+#page-account .pill.warn{background:#FFF4E0;color:var(--thh-warn);}
+#page-account .pill.bad{background:#FDECEC;color:var(--thh-bad);}
+#page-account .btn-navy{background:var(--thh-navy);color:#fff;border:2px solid var(--thh-navy);padding:10px 14px;border-radius:4px;font-weight:700;}
+#page-account .btn-navy:hover{background:var(--thh-navy-2);}
+#page-account .btn-line{background:#fff;color:var(--thh-navy);border:2px solid var(--thh-navy);padding:10px 14px;border-radius:4px;font-weight:700;}
+#page-account .portal-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;}
+#page-account .muted{color:var(--thh-muted);font-size:13px;}
+#page-account .level-bar{height:10px;background:var(--thh-soft);border-radius:999px;overflow:hidden;margin:8px 0 4px;}
+#page-account .level-bar > span{display:block;height:100%;background:var(--thh-navy);}
+#page-account .form-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
+#page-account .form-grid label{display:block;font-size:13px;font-weight:700;color:var(--thh-navy);margin-bottom:4px;}
+#page-account .form-grid input,#page-account .form-grid select,#page-account .form-grid textarea{width:100%;padding:10px;border:1px solid var(--thh-line);border-radius:4px;}
+#page-account .tile-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:12px;}
+#page-account .tile{border:1px solid var(--thh-line);border-radius:10px;padding:12px;background:#fff;}
+#page-account .tile img{width:100%;height:120px;object-fit:contain;}
+#page-account .notice{padding:10px 12px;border-radius:6px;background:#EAF0FA;color:var(--thh-navy);margin-bottom:12px;}
+#page-account .table-wrap{overflow:auto;}
+@media(max-width:900px){
+  #page-account .portal-layout{grid-template-columns:minmax(0,1fr);}
+  #page-account .portal-nav{position:static;display:flex;gap:6px;overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch;}
+  #page-account .portal-nav button{white-space:nowrap;width:auto;flex:0 0 auto;}
+  #page-account .portal-shell, #page-account .portal-main, #page-account .portal-card{max-width:100%; overflow-x:auto;}
+  #page-account .kpi-grid{grid-template-columns:1fr 1fr;}
+  #page-account .form-grid{grid-template-columns:1fr;}
+}
+@media(max-width:420px){
+  #page-account .kpi-grid{grid-template-columns:1fr;}
+  #page-account .portal-top .container{align-items:flex-start;}
+}
