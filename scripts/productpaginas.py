@@ -9,7 +9,11 @@ Inhoud komt uitsluitend uit de catalogus (naam, merk, categorie, verpakking, sma
 en de productomschrijving uit WooCommerce) en uit de vaste voorwaarden van de site.
 Er staan geen prijzen op deze pagina's: die ziet een klant pas na inloggen.
 """
-import html, json, re
+import html, json, re, urllib.parse
+
+
+def page_slug(s):
+    return urllib.parse.unquote(str(s or "")).strip()
 
 E = html.escape
 SITE = "https://thheurope.com"
@@ -65,7 +69,8 @@ def build(brands, img_url, css, write):
     for b in brands:
         nm = b["clean"]
         for p in b["prods"]:
-            slug = p["slug"]
+            slug = page_slug(p["slug"])
+            p = dict(p, slug=slug)
             if slug in seen:
                 continue
             seen.add(slug)
@@ -104,7 +109,7 @@ def page(p, b, nm, img_url, css, write):
     rel = lambda u: u[len(SITE):] if u.startswith(SITE + "/") else u
     others = [q for q in b["prods"] if q["slug"] != slug and q.get("img")][:6]
     cards = "".join(
-        f'<a class="card" href="/{DIR}/{E(q["slug"])}/"><img src="{E(rel(img_url(q)))}" alt="{E(full_name(q, nm))}" loading="lazy">'
+        f'<a class="card" href="/{DIR}/{E(page_slug(q["slug"]))}/"><img src="{E(rel(img_url(q)))}" alt="{E(full_name(q, nm))}" loading="lazy">'
         f'<span>{E(q.get("name") or q["slug"])}</span><small>{E(q.get("unit") or "")}</small></a>' for q in others)
     product_ld = {"@context": "https://schema.org", "@type": "Product", "name": title_name, "url": url,
                   "brand": {"@type": "Brand", "name": nm}, "category": cat, "image": imgs[:3]}
@@ -119,7 +124,16 @@ def page(p, b, nm, img_url, css, write):
     thumbs = "".join(f'<img src="{E(rel(i))}" alt="{E(title_name)}" loading="lazy">' for i in imgs[1:5])
     desc_html = ("<h2>Productinformatie</h2><div class=\"desc\">" + "".join(f"<p>{E(l)}</p>" for l in desc) + "</div>") if desc else ""
     doc = f"""<!doctype html>
-<html lang="nl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<html lang="nl"><head>
+  <!-- Google tag (gtag.js) -->
+  <script async src="https://www.googletagmanager.com/gtag/js?id=G-8GD0HWPMNY"></script>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){{dataLayer.push(arguments);}}
+    gtag('js', new Date());
+    gtag('config', 'G-8GD0HWPMNY');
+  </script>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>{E(title)}</title>
 <meta name="description" content="{E(meta)}">
 <link rel="canonical" href="{url}">
@@ -210,7 +224,7 @@ def build_categories(brands, img_url, css, write, usage):
                     grid.append((x[0], ps[r]))
             r += 1
         cards = "".join(
-            f'<a class="card" href="/{DIR}/{E(p["slug"])}/"><img src="{E(rel(img_url(p)))}" alt="{E(full_name(p, b["clean"]))}" loading="lazy">'
+            f'<a class="card" href="/{DIR}/{E(page_slug(p["slug"]))}/"><img src="{E(rel(img_url(p)))}" alt="{E(full_name(p, b["clean"]))}" loading="lazy">'
             f'<span>{E(full_name(p, b["clean"]))}</span><small>{E(p.get("unit") or "")}</small></a>' for b, p in grid)
         brands_html = "".join(f'<li><a href="/merken/{x[0]["slug"]}/">{E(x[0]["clean"])}</a> ({x[1]})</li>' for x in bl)
         use = usage.get(k) or ""
@@ -235,7 +249,16 @@ def build_categories(brands, img_url, css, write, usage):
             {"@type": "ListItem", "position": 2, "name": "Categorieën", "item": SITE + "/categorie/"},
             {"@type": "ListItem", "position": 3, "name": title_nl, "item": url}]}
         doc = f"""<!doctype html>
-<html lang="nl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<html lang="nl"><head>
+  <!-- Google tag (gtag.js) -->
+  <script async src="https://www.googletagmanager.com/gtag/js?id=G-8GD0HWPMNY"></script>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){{dataLayer.push(arguments);}}
+    gtag('js', new Date());
+    gtag('config', 'G-8GD0HWPMNY');
+  </script>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>{E(title)}</title>
 <meta name="description" content="{E(meta)}">
 <link rel="canonical" href="{url}">
@@ -269,7 +292,16 @@ def build_categories(brands, img_url, css, write, usage):
         urls.append(url)
         overview.append((slug, title_nl, n, nb))
     items = "".join(f'<a class="card" href="/categorie/{s}/"><b class="lgt">{E(t)}</b><small>{n} producten · {nb} merken</small></a>' for s, t, n, nb in overview)
-    doc = f"""<!doctype html><html lang="nl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+    doc = f"""<!doctype html><html lang="nl"><head>
+  <!-- Google tag (gtag.js) -->
+  <script async src="https://www.googletagmanager.com/gtag/js?id=G-8GD0HWPMNY"></script>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){{dataLayer.push(arguments);}}
+    gtag('js', new Date());
+    gtag('config', 'G-8GD0HWPMNY');
+  </script>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Categorieën groothandel sportvoeding | THH Europe</title><meta name="description" content="Alle categorieën sportvoeding en supplementen die je zakelijk inkoopt bij THH Europe: van eiwitpoeders en creatine tot vitamines en sportdranken."><link rel="canonical" href="{SITE}/categorie/">
 <style>{css}</style></head><body>
 <header class="top"><div class="wrap"><a class="logo" href="/"><b>THHEU</b><span>THH EUROPE</span></a><nav><a href="/#catalogus">Catalogus</a><a href="/merken/">Merken</a><a href="/#word-klant">Word klant</a><a href="/#inloggen">Inloggen</a></nav></div></header>
@@ -316,7 +348,16 @@ def build_landing(brands, img_url, css, write):
             {"@type": "ListItem", "position": 1, "name": "THH Europe", "item": SITE + "/"},
             {"@type": "ListItem", "position": 2, "name": "Groothandel sportvoeding", "item": url}]}]
     doc = f"""<!doctype html>
-<html lang="nl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<html lang="nl"><head>
+  <!-- Google tag (gtag.js) -->
+  <script async src="https://www.googletagmanager.com/gtag/js?id=G-8GD0HWPMNY"></script>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){{dataLayer.push(arguments);}}
+    gtag('js', new Date());
+    gtag('config', 'G-8GD0HWPMNY');
+  </script>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>{E(title)}</title>
 <meta name="description" content="{E(meta)}">
 <link rel="canonical" href="{url}">
